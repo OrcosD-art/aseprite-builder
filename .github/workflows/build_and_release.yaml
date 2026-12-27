@@ -67,11 +67,31 @@ jobs:
 
       - name: Fetch Aseprite release link
         id: aseprite-link
-        uses: a1393323447/fetch-release@main
-        with:
-            group: aseprite
-            repo: aseprite
-            match: Aseprite-.*?-Source.zip
+        shell: python
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          import json, os, re, urllib.request
+          req = urllib.request.Request(
+              "https://api.github.com/repos/aseprite/aseprite/releases/latest",
+              headers={
+                  "Accept": "application/vnd.github+json",
+                  "Authorization": f"Bearer {os.environ['GH_TOKEN']}",
+                  "User-Agent": "aseprite-builder",
+              },
+          )
+          with urllib.request.urlopen(req, timeout=30) as resp:
+              data = json.load(resp)
+          tag = data["tag_name"]
+          dl = ""
+          for asset in data.get("assets", []):
+              if re.fullmatch(r"Aseprite-.*?-Source\.zip", asset.get("name", "")):
+                  dl = asset["browser_download_url"]
+                  break
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              print(f"release-tag={tag}", file=out)
+              print(f"download-link={dl}", file=out)
+          print(f"Selected Aseprite release: {tag}")
 
   create-release:
     name: Create Release

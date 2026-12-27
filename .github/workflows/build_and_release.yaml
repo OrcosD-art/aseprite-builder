@@ -156,6 +156,11 @@ jobs:
             export skia_arch=x64
           fi
 
+          extra_cmake_args=()
+          if [[ "${{ runner.os }}" == "Windows" ]] ; then
+            extra_cmake_args+=(-DLAF_WITH_IME=ON)
+          fi
+
           cmake -S . -B build -G Ninja \
             -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }} \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=10.9 \
@@ -166,7 +171,8 @@ jobs:
             -DLAF_BACKEND=$laf_backend \
             -DSKIA_DIR=$(realpath skia) \
             -DOPENSSL_USE_STATIC_LIBS=ON \
-            -DSKIA_LIBRARY_DIR=$(realpath skia/out/Release-$skia_arch)
+            -DSKIA_LIBRARY_DIR=$(realpath skia/out/Release-$skia_arch) \
+            "${extra_cmake_args[@]}"
       - name: Compiling
         shell: bash
         working-directory: aseprite
